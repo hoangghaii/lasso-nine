@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nine in the Loop (prototype v3)</title>
+<style>
+html,body{margin:0;height:100%;background:#1273d4;overflow:hidden;font-family:system-ui,sans-serif;color:#fff}
+canvas{display:block;position:absolute;inset:0;margin:auto;touch-action:none;cursor:crosshair}
+#end{position:absolute;inset:0;display:none;align-items:center;justify-content:center;gap:72px;padding:24px;background:#0b1630e6}#end>div{display:flex;flex-direction:column;gap:18px;width:400px}
+#end.on{display:flex}h1{font-size:72px;margin:0}p{font-size:24px;margin:0}
+#rank{font-size:32px;font-weight:800;color:#ffd34d}#stats{font-size:20px;line-height:1.5}#wait{font-size:17px;color:#b9cdf0}#end label{font-size:18px;font-weight:600}
+#name{display:block;box-sizing:border-box;width:100%;margin-top:8px;padding:14px 16px;border:0;border-radius:14px;font:700 26px system-ui;color:#0b2a5c;background:#fff}#name:focus-visible{outline:4px solid #ffd34d;outline-offset:2px}
+h2{margin:0;font-size:28px}ol{list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}li{display:flex;gap:16px;padding:9px 14px;border-radius:10px;font-size:21px;font-weight:600}li span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}li span:first-child{width:1.6em;opacity:.7}li.me{background:#ffd34d;color:#0b2a5c}
+#skip{position:absolute;right:16px;bottom:16px;z-index:1;display:none;height:52px;padding:0 22px;font-size:19px;background:#ffffffe6;color:#0b2a5c}#skip.on{display:block}#skip:hover{background:#fff}
+#tv{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:linear-gradient(#1273d4,#3fa6ee 55%,#a5dbf8);cursor:pointer}.tv #tv{display:flex}.tv #open{display:none}#tv h1{font-size:8vh}#tv ol{width:min(110vh,88vw);padding:2vh;border-radius:3vh;background:#fff;color:#0b2a5c}#tv li{font-size:4.2vh;padding:1.1vh 2.4vh;border-radius:1.6vh;gap:2.4vh}#tv p{font-size:3vh;font-weight:600;color:#0b2a5c}:fullscreen #hint{display:none}
+button{font:600 24px system-ui;padding:16px 32px;border:0;border-radius:14px;background:#37b6ff;color:#06122a;cursor:pointer}
+button:focus-visible{outline:4px solid #ffd34d;outline-offset:2px}
+#open{position:absolute;left:16px;bottom:16px;z-index:1;width:52px;height:52px;padding:0;border-radius:14px;font-size:28px;line-height:52px;background:#ffffffe6;color:#0b2a5c}#open:hover{background:#fff}
+.veil{position:absolute;inset:0;z-index:2;display:none;align-items:center;justify-content:center;padding:20px;background:#0b1630d9}.veil.on{display:flex}
+.card{box-sizing:border-box;width:min(460px,100%);max-height:100%;overflow:auto;padding:28px;border-radius:24px;background:#fff;color:#0b2a5c}
+#log .card{width:min(1040px,100%)}.card h2{margin:0 0 18px;font-size:32px}.card p{font-size:17px;line-height:1.5}
+.card button{display:flex;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;margin-top:10px;padding:14px 18px;font-size:19px;background:#e6f3fd;color:#0b2a5c}
+.card button:hover{background:#d3eafb}.card button.main{background:#1d6fd0;color:#fff;justify-content:center}.card button.main:hover{background:#185fb4}
+kbd{font:600 14px system-ui;padding:3px 8px;border-radius:6px;background:#0b2a5c14}.card b{min-width:42px;text-align:right}
+.how{margin-top:20px!important;padding-top:16px;border-top:2px solid #e6f3fd}
+.scroll{max-height:48vh;overflow:auto}table{width:100%;border-collapse:collapse;font-size:17px;font-variant-numeric:tabular-nums}th,td{padding:8px 10px;text-align:right;white-space:nowrap}th{position:sticky;top:0;background:#fff;border-bottom:2px solid #0b2a5c}tr+tr td{border-top:1px solid #e6f3fd}
+</style></head><body><canvas id="c" width="1600" height="900"></canvas>
+<button id="open" aria-haspopup="dialog" aria-label="Menu" title="Menu (Esc)">☰</button>
+<button id="skip">Skip practice</button>
+<div id="end"><div><h1 id="score"></h1><p id="rank"></p><p id="stats"></p><label>Your name<input id="name" maxlength="10" autocomplete="off" spellcheck="false"></label><button id="next">Next player</button><p id="wait"></p></div><div><h2>Today's top scores</h2><ol id="endtop"></ol></div></div>
+<div id="tv"><h1>TODAY'S TOP SCORES</h1><ol id="tvtop"></ol><p>Nine in the Loop: draw one loop, catch exactly 9.</p><p id="hint">Click for full screen</p></div>
+<div id="menu" class="veil" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="card"><h2 id="mt">Menu</h2>
+<button id="resume" class="main">Resume</button>
+<button id="sound"><span>Sound <kbd>M</kbd></span><b></b></button>
+<button id="music"><span>Music</span><b></b></button>
+<button id="board-open"><span>Leaderboard <kbd>B</kbd></span><b>›</b></button>
+<button id="rounds"><span>Playtest log <kbd>L</kbd></span><b>›</b></button>
+<button id="quit"><span>Quit to title</span><b>›</b></button>
+<p class="how"><strong>How to play:</strong> draw one loop around whole clouds so their dots add up to exactly 9. Hold and drag, or click once to start and click again to close the loop.</p></div></div>
+<div id="log" class="veil" role="dialog" aria-modal="true" aria-labelledby="lt"><div class="card"><h2 id="lt">Playtest log</h2><div class="scroll" id="rows"></div>
+<button id="copy" class="main">Copy</button><button id="back"><span>Back</span><kbd>Esc</kbd></button></div></div>
+<div id="board" class="veil" role="dialog" aria-modal="true" aria-labelledby="bt"><div class="card"><h2 id="bt">Today's top scores</h2><ol id="boardtop"></ol>
+<button id="popout" class="main">Open on second screen</button><button id="board-back"><span>Back</span><kbd>Esc</kbd></button></div></div>
+<script>
+/*CORE-START*/
+const W=1600,H=900,R=10.5,PAD=15,INK=2600,DRAW_T=6,ROUND=60,COUNT=28,MIN_AREA=4000;
+const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)c=!c}return c};
+const area=p=>{let s=0;for(let i=0,j=p.length-1;i<p.length;j=i++)s+=p[j].x*p[i].y-p[i].x*p[j].y;return Math.abs(s/2)};
+const cross=(a,b,c,d)=>{const r={x:b.x-a.x,y:b.y-a.y},s={x:d.x-c.x,y:d.y-c.y},k=r.x*s.y-r.y*s.x;if(!k)return null;
+  const t=((c.x-a.x)*s.y-(c.y-a.y)*s.x)/k,u=((c.x-a.x)*r.y-(c.y-a.y)*r.x)/k;return t>=0&&t<=1&&u>=0&&u<=1?{x:a.x+t*r.x,y:a.y+t*r.y}:null};
+// Đoạn cuối cắt nét cũ thì trả về vòng khép; bỏ qua vòng tí hon do run tay.
+function selfLoop(p){const n=p.length;for(let i=0;i<n-3;i++){const x=cross(p[i],p[i+1],p[n-2],p[n-1]);if(x){const l=[x,...p.slice(i+1,n-1)];if(area(l)>=MIN_AREA)return l}}return null}
+const phase=t=>t<20?0:t<40?1:2, SPEED=[28,34,45];
+// Mỗi mây chở 1 đến 4 đốm và luôn được bắt nguyên cả mây.
+const SLOTS=[0,[[0,0]],[[-24,0],[24,0]],[[0,-19],[-25,19],[25,19]],[[-22,-20],[22,-20],[-22,20],[22,20]]],GAP=230,REACH=260,HOLD=.7;
+class World{
+  constructor(rnd=Math.random){this.r=rnd;this.t=0;this.groups=[];this.dots=[];this.spikes=[];this.pending=[];this.flow=1;while(this.dots.length<COUNT)this.addGroup(false)}
+  size(){const m=COUNT-this.dots.length,ones=this.groups.filter(g=>g.n===1).length;if(m===1)return 1;
+    // Tối đa hai mây 1 đốm cùng lúc, và không để thừa lại đúng 1 đốm.
+    const ok=[1,2,3,4].filter(n=>n<=m&&m-n!==1&&(n>1||ones<2));
+    // Cần ít nhất hai mây 3 đốm, nếu không tổng luôn chẵn và không thể ra 9.
+    if(ok.includes(3)&&this.groups.filter(g=>g.n===3).length<2)return 3;return ok[Math.floor(this.r()*ok.length)]}
+  addAt(x,y,n,born=1){const r=this.r,used=this.groups.filter(g=>g.n===n).map(g=>g.look);let look;do look=Math.floor(r()*LOOKS);while(used.includes(look));
+    const g={x,y,n,look,born,vx:0,vy:0,a:r()*Math.PI*2,rot:r()*Math.PI*2,w:1+r()*.6};this.groups.push(g);for(let i=0;i<n;i++)this.dots.push({g,...this.slot(g,n,i)})}
+  addGroup(edge){const r=this.r;let x,y,k=0;do{x=130+r()*(W-260);y=170+r()*(H-300)}while(k++<60&&this.groups.some(g=>Math.hypot(g.x-x,g.y-y)<GAP));this.addAt(x,y,this.size(),edge?0:1)}
+  // Mây không xoay, chỉ bồng bềnh lên xuống.
+  slot(g,n,i){const[x,y]=spots(n,g.look)[i];return{x:g.x+x,y:g.y+y+3*Math.sin(g.rot)}}
+  setPhase(k){while(this.spikes.length<(k===2?2:0))this.spikes.push({vx:0,vy:0,rot:this.r()*6,w:1,x:200+this.r()*(W-400),y:200+this.r()*(H-400),a:this.r()*6.28})}
+  sync(){for(const g of this.groups){let i=0;for(const d of this.dots)if(d.g===g)Object.assign(d,this.slot(g,g.n,i++))}}
+  // Chỉ bồng bềnh tại chỗ (màn chờ và vòng mẫu).
+  bob(dt){for(const g of this.groups)g.rot+=g.w*dt;this.sync()}
+  // Mọi lực chỉ đổi vận tốc mong muốn, vận tốc thật đuổi theo từ từ nên mây không bao giờ bị giật.
+  step(dt,slow){const k=phase(this.t);this.setPhase(k);this.flow+=((slow?.06:1)-this.flow)*(1-Math.exp(-9*dt));
+    const all=[...this.groups,...this.spikes],q=this.flow,ease=1-Math.exp(-2.5*dt);
+    for(const o of all){o.a+=.35*Math.sin(o.rot*.6)*dt*q;const v=SPEED[k]*(o.n?1:.7);o.tx=Math.cos(o.a)*v;o.ty=Math.sin(o.a)*v;
+      // Gần mép thì lái dần vào trong.
+      const ex=Math.max(0,1-(o.x-125)/90)-Math.max(0,1-(W-125-o.x)/90),ey=Math.max(0,1-(o.y-165)/70)-Math.max(0,1-(H-85-o.y)/70);
+      if(ex||ey){o.tx+=ex*260;o.ty+=ey*260;const to=Math.atan2(ey||Math.sin(o.a),ex||Math.cos(o.a));o.a+=Math.sin(to-o.a)*2*dt*q}}
+    // Càng gần nhau đẩy càng mạnh, vừa chạm tầm thì lực bằng 0.
+    for(let i=0;i<all.length;i++)for(let j=0;j<i;j++){const a=all[i],b=all[j],x=a.x-b.x,y=a.y-b.y,d=Math.hypot(x,y)||1;if(d<REACH){const f=240*(1-d/REACH)/d;a.tx+=x*f;a.ty+=y*f;b.tx-=x*f;b.ty-=y*f}}
+    for(const o of all){o.vx+=(o.tx-o.vx)*ease;o.vy+=(o.ty-o.vy)*ease;o.x=Math.max(125,Math.min(W-125,o.x+o.vx*dt*q));o.y=Math.max(165,Math.min(H-85,o.y+o.vy*dt*q));o.rot+=o.w*dt*q}
+    for(const g of this.groups)g.born=Math.min(1,g.born+dt*3);this.sync();
+    // Không cho mây mới hiện ra giữa lúc đang vẽ.
+    if(!slow)this.pending=this.pending.filter(p=>(p.t-=dt)>0||(this.fill(),false))}
+  fill(){while(this.dots.length<COUNT)this.addGroup(true)}
+  take(poly){const got=this.dots.filter(d=>inPoly(poly,d.g.x,d.g.y));return{got,sum:got.length,bad:this.spikes.some(s=>inPoly(poly,s.x,s.y))}}
+  remove(got){this.dots=this.dots.filter(d=>!got.includes(d));this.groups=this.groups.filter(g=>this.dots.some(d=>d.g===g));this.pending.push({t:.25})}
+}
+function judge({sum,bad},streak){if(bad)return{pts:0,streak:0,kind:'bad'};if(sum===9){const s=Math.min(streak+1,5);return{pts:900*s,streak:s,kind:'nine'}}
+  return{pts:Math.abs(sum-9)===1?300:0,streak:0,kind:Math.abs(sum-9)===1?'near':'miss'}}
+// Thời điểm từng đốm sáng lên: nhanh dần, khựng sau số 8 dù kết quả là 8, 9 hay hơn.
+function revealPlan(n,bad){if(bad)return{times:[],done:.15};const times=[];let t=0;
+  for(let i=1;i<=n;i++){t+=i===9?HOLD:i<9?Math.max(.05,.16-.016*i):i===10?.12:.04;times.push(t)}
+  return{times,done:n===8?t+HOLD:n<8?t+.25:t}}
+// Bàn mở đầu cố định: ba mây 4 + 3 + 2 nằm gọn trong vòng mẫu.
+function guideWorld(rnd){const w=new World(rnd);w.groups=[];w.dots=[];for(const[x,y,n]of[[640,400,4],[860,360,3],[780,580,2],[250,300,4],[260,680,3],[1330,280,2],[1320,660,4],[1100,810,3],[520,790,2],[395,500,1]])w.addAt(x,y,n);return w}
+const GUIDE=Array.from({length:61},(_,i)=>{const a=-Math.PI/2+i*Math.PI/30;return{x:760+270*Math.cos(a),y:450+240*Math.sin(a)}});
+const prng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/2**32};
+const LOOKS=20;
+// Chọn từ 120 dáng mỗi cỡ, giữ 20 dáng khác nhau nhất.
+const SEEDS={1:[11,72,51,115,79,56,43,89,29,118,39,68,106,26,101,90,57,61,109,78],2:[10,86,76,13,30,11,58,84,99,80,65,14,112,68,101,40,45,117,18,0],3:[1,41,21,9,89,77,84,17,3,0,104,87,108,64,2,97,83,117,111,14],4:[9,54,72,17,102,3,78,48,15,90,81,46,51,64,16,86,100,88,42,22]};
+// Khoảng trống trung bình từ khung cụm chấm tới mép mây: [trái, phải, trên, dưới].
+function gaps({puffs,base},n){const X=Math.max(...SLOTS[n].map(p=>p[0]))+PAD,Y=Math.max(...SLOTS[n].map(p=>p[1]))+PAD,o=[0,0,0,base-Y],N=12;
+  for(let i=0;i<=N;i++){const y=-Y+2*Y*i/N,x=-X+2*X*i/N;let l=0,r=0,t=0;for(const[a,c,k]of puffs){const p=k*k-(y-c)**2,q=k*k-(x-a)**2;if(p>0){l=Math.min(l,a-Math.sqrt(p));r=Math.max(r,a+Math.sqrt(p))}if(q>0)t=Math.min(t,c-Math.sqrt(q))}
+    o[0]+=(-X-l)/(N+1);o[1]+=(r-X)/(N+1);o[2]+=(-Y-t)/(N+1)}return o}
+// Ruột mây: nối tâm các múi rồi khép xuống đáy thẳng.
+const core=({puffs,base})=>[{x:puffs[0][0],y:base},...puffs.map(([x,y])=>({x,y})),{x:puffs.at(-1)[0],y:base}];
+const inCloud=(b,x,y)=>b.puffs.some(([X,Y,k])=>Math.hypot(x-X,y-Y)<=k)||inPoly(core(b),x,y);
+// Mây phẳng: đáy thẳng, hai đầu bo tròn, trên lưng là các múi tròn to nhỏ khác nhau, xếp từ trái sang phải.
+// Gieo ngẫu nhiên tới khi ra dáng đạt: chấm nằm sâu trong mây, múi nào cũng lộ rõ.
+const bodies=new Map();
+function body(n,v){const id=n+'-'+v;if(bodies.has(id))return bodies.get(id);
+  const r=prng(n*1000+(SEEDS[n]?SEEDS[n][v]:v)*37+5),u=(a,b)=>a+(b-a)*r(),big=n>2;
+  for(;;){const tall=big?u(104,132):n===1?u(58,72):u(68,92),k0=tall*u(.3,.44),main=[0,-tall+k0,k0];
+    const wing=side=>{const out=[],m=Math.floor(u(0,3.3)),end=u(big?20:15,big?34:26);let[x,y,k]=main;
+      for(let i=0;i<m;i++){const q=Math.max(10,k0*u(.38,.85)),nx=x+side*(k*u(.6,.95)+q*u(.25,.6)),ny=Math.min(-q,y-k+q+u(.06,.3)*tall);out.push([nx,ny,q]);x=nx;y=ny;k=q}
+      out.push([x+side*(k*u(.55,.95)+end*u(.3,.6)),-end,end]);return out};
+    let b={puffs:[...wing(-1).reverse(),main,...wing(1)],base:0};
+    if(b.puffs.some((p,i,a)=>i&&(p[0]-a[i-1][0]<8||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>(p[2]+a[i-1][2])*.86)))continue;
+    // Hướng ra ngoài mỗi múi phải lộ một cung đủ rộng.
+    if(b.puffs.some((p,i,a)=>{let open=0;for(let t=0;t<36;t++){const x=p[0]+p[2]*Math.cos(t*Math.PI/18),y=p[1]+p[2]*Math.sin(t*Math.PI/18);if(y<-1&&!a.some((o,j)=>j!==i&&Math.hypot(x-o[0],y-o[1])<o[2])&&!inPoly(core(b),x,y))open++}return open<5}))continue;
+    for(let i=0;i<40;i++){const[l,q,t,d]=gaps(b,n),dx=(l-q)/2,dy=(t-d)/2;b={puffs:b.puffs.map(([x,y,k])=>[x+dx,y+dy,k]),base:b.base+dy}}
+    const g=gaps(b,n),half=Math.max(...b.puffs.map(([x,,k])=>Math.abs(x)+k)),top=Math.max(...b.puffs.map(([,y,k])=>k-y)),wide=Math.max(...b.puffs.map(([x,,k])=>x+k))-Math.min(...b.puffs.map(([x,,k])=>x-k));
+    if(Math.abs(g[0]-g[1])>1||Math.abs(g[2]-g[3])>1||half>(n===1?74:118)||top>95||wide<1.55*(top+b.base))continue;
+    // Đỉnh không được dồn hẳn về một bên, để đội hình chấm cân đối còn chỗ đứng.
+    const hi=b.puffs.reduce((a,p)=>p[1]-p[2]<a[1]-a[2]?p:a),side=hi[0]-(Math.max(...b.puffs.map(([x,,k])=>x+k))+Math.min(...b.puffs.map(([x,,k])=>x-k)))/2;if(big&&Math.abs(side)>.13*wide)continue;
+    if(SLOTS[n].some(([x,y])=>{for(let i=0;i<72;i++)if(!inCloud(b,x+(R+12)*Math.cos(i*Math.PI/36),y+(R+12)*Math.sin(i*Math.PI/36)))return true}))continue;
+    bodies.set(id,b);return b}}
+// Vị trí chấm riêng cho từng dáng mây: đội hình luôn cân đối (hàng ngang, tam giác cân, chữ nhật),
+// căn giữa bề ngang mây và giãn theo cỡ mây. Mây lệch quá thì mới nhích về phía múi cao hoặc thu gọn, vừa đủ để chấm cách mép ít nhất 10px.
+const spotCache=new Map();
+function spots(n,v){const id=n+'-'+v;if(spotCache.has(id))return spotCache.get(id);
+  const b=body(n,v),P=b.puffs,l=Math.min(...P.map(([x,,k])=>x-k)),r=Math.max(...P.map(([x,,k])=>x+k)),top=P.reduce((a,p)=>p[1]-p[2]<a[1]-a[2]?p:a),w=r-l,h=b.base-top[1]+top[2],mid=(l+r)/2;
+  const form=(c,s,e,d)=>{const lo=b.base-(.29+d)*h,hi=lo-.35*e*h,y=b.base-(.42+d)*h;return n===1?[[c,y]]:n===2?[[c-.23*w*s,y],[c+.23*w*s,y]]:n===3?[[c,hi],[c-.22*w*s,lo],[c+.22*w*s,lo]]:[[c-.16*w*s,hi],[c+.16*w*s,hi],[c-.16*w*s,lo],[c+.16*w*s,lo]]};
+  let best=null;for(const m of[13,12,11,10]){if(best)break;for(const d of[0,-.03,.03,-.06,.06])for(let t=0;t<=1;t+=.05)for(let s=1;s>=.6;s-=.04)for(let e=1;e>=.7;e-=.1){const cost=3*t*Math.abs(top[0]-mid)/w+(1-s)*.8+(1-e)*.6+Math.abs(d)*2;if(best&&cost>=best.cost)continue;
+    const p=form(mid+(top[0]-mid)*t,s,e,d);if(p.every(([x,y])=>{for(let i=0;i<48;i++)if(!inCloud(b,x+(R+m)*Math.cos(i*Math.PI/24),y+(R+m)*Math.sin(i*Math.PI/24)))return false;return true})&&p.every((q,i)=>p.every((o,j)=>j>=i||Math.hypot(q[0]-o[0],q[1]-o[1])>=34)))best={cost,p}}}
+  if(!best)throw new Error('cannot place dots on cloud '+id);
+  spotCache.set(id,best.p);return best.p}
+// Bảng xếp hạng trong ngày: điểm cao trước, bằng điểm thì ai đạt trước đứng trên.
+const dayOf=t=>new Date(t).toDateString();
+function ranking(log,now){return log.filter(r=>r.at&&r.score>0&&dayOf(r.at)===dayOf(now)).sort((a,b)=>b.score-a.score||a.at-b.at)}
+/*CORE-END*/
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px';const k=Math.max(1,Math.min(2,s*devicePixelRatio));cv.width=Math.round(W*k);cv.height=Math.round(H*k);g.setTransform(cv.width/W,0,0,cv.height/H,0,0)}addEventListener('resize',fit);fit();
+let state='idle',world=guideWorld(),guide=false,line=null,reveal=null,score,streak,best,exact,loops,waits,waitT,idle=0,endT=0,ac;
+const KEY='nine-log-v3',median=a=>{const b=[...a].sort((x,y)=>x-y),n=b.length;return n?(b[(n-1)>>1]+b[n>>1])/2:0},pct=r=>r.loops?Math.round(100*r.exact/r.loops):0;
+const load=()=>JSON.parse(localStorage.getItem(KEY)||'[]'),store=()=>localStorage.setItem(KEY,JSON.stringify(log));
+let log=load(),player=log.length?log.at(-1).player+1:1,mine=0,skipped=false;
+// ===== Âm thanh: tự tổng hợp hoàn toàn, không dùng file thu sẵn. =====
+const hz=m=>440*2**((m-69)/12),BPM=104;
+let muted=!!localStorage.getItem('nine-muted'),tuneOn=localStorage.getItem('nine-music')!=='off',master,sfx,tune,tuneLp,verb,hiss,step=0,nextT=0,mood='';
+function audio(ctx=new AudioContext()){ac=ctx;const len=ac.sampleRate*2.2|0,ir=ac.createBuffer(2,len,ac.sampleRate);
+  // Tiếng vang tối dần về cuối như trong phòng thật.
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let y=0;for(let i=0;i<len;i++){const t=i/len;y+=(Math.random()*2-1-y)*(.5*(1-t)**2+.04);d[i]=y*(1-t)**3.2*Math.min(1,i/200)}}
+  hiss=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const h=hiss.getChannelData(0);for(let i=0;i<h.length;i++)h[i]=Math.random()*2-1;
+  const cp=ac.createDynamicsCompressor(),cv=ac.createConvolver(),wet=ac.createGain();cp.threshold.value=-10;cp.ratio.value=6;cp.attack.value=.004;cp.release.value=.18;
+  master=ac.createGain();master.gain.value=muted?0:.6;sfx=ac.createGain();sfx.gain.value=2.4;tune=ac.createGain();tune.gain.value=0;tuneLp=ac.createBiquadFilter();tuneLp.type='lowpass';tuneLp.frequency.value=8000;verb=ac.createGain();cv.buffer=ir;wet.gain.value=.9;
+  sfx.connect(cp);tune.connect(tuneLp).connect(cp);verb.connect(cv).connect(wet).connect(cp);cp.connect(master).connect(ac.destination);nextT=0;mood=''}
+function lane(pan,send,to){const p=ac.createStereoPanner(),w=ac.createGain();p.pan.value=Math.max(-.7,Math.min(.7,pan));w.gain.value=send;p.connect(to);if(to===sfx)p.connect(w).connect(verb);return p}
+function amp(n,v,a,t,to){const e=ac.createGain();e.gain.setValueAtTime(0,n);e.gain.linearRampToValueAtTime(v,n+a);e.gain.exponentialRampToValueAtTime(.0001,n+a+t);e.connect(to);return e}
+function osc(type,f,n,t,to,cents=0,f2){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+t);o.detune.value=cents;o.connect(to);o.start(n);o.stop(n+t+.1)}
+function puff(n,t,v,type,f1,f2,to,q=1){const b=ac.createBufferSource(),l=ac.createBiquadFilter();b.buffer=hiss;b.loop=true;l.type=type;l.Q.value=q;l.frequency.setValueAtTime(f1,n);l.frequency.exponentialRampToValueAtTime(f2,n+t);b.connect(l).connect(amp(n,v,t*.25,t*.75,to));b.start(n,Math.random()*.8);b.stop(n+t+.1)}
+// Một nốt đàn gỗ: [bội âm, độ lớn, độ ngân].
+const PART=[[1,1,1],[3.93,.24,.2],[9.2,.06,.07]];
+function pluck(m,v=.2,{at=0,pan=0,long=1,to=sfx,send=.3}={}){if(!ac)return;const n=Math.max(ac.currentTime,ac.currentTime+at),f=hz(m),o=lane(pan,send,to);
+  const k=long*(440/f)**.25;for(const[x,a,t]of PART)if(f*x<15000)osc('sine',f*x,n,t*k,amp(n,v*a,.003,t*k,o));puff(n,.03,v*.25,'bandpass',f*4,f*3,o,2)}
+function pad(ms,v,t,{at=0,to=sfx,a=.25,send=.4}={}){if(!ac)return;const n=ac.currentTime+at,l=ac.createBiquadFilter();l.type='lowpass';l.frequency.value=1100;const e=ac.createGain();e.gain.setValueAtTime(0,n);e.gain.linearRampToValueAtTime(v,n+t*a);e.gain.linearRampToValueAtTime(0,n+t);l.connect(e).connect(lane(0,send,to));for(const m of ms)for(const c of[-6,6])osc('triangle',hz(m),n,t,l,c)}
+function thump(at=0,v=.15,f=105){if(!ac)return;const n=ac.currentTime+at;osc('sine',f,n,.16,amp(n,v,.004,.2,lane(0,.05,sfx)),0,44)}
+// Tiếng đếm là hợp âm Đô rải dần lên; nốt 8 là nốt cảm âm nên nghe như còn chờ, nốt 9 về đúng chủ âm.
+const STEPS=[60,64,67,72,74,76,79,83,84],panOf=x=>(x/W*2-1)*.6;
+const play={
+  start(){[67,72,76].forEach((m,i)=>pluck(m,.2,{at:i*.09}))},
+  lit(k,x){pluck([67,69,72,74,76,79][Math.min(k,6)-1],.13,{pan:panOf(x),long:.6})},
+  shut(){if(ac)puff(ac.currentTime,.22,.16,'bandpass',500,2600,lane(0,.2,sfx),.8)},
+  count(i,x){i<10?pluck(STEPS[i-1],.2+.012*i,{pan:panOf(x),long:i>7?1.3:.8}):pluck(Math.max(58,82-3*(i-10)),.18,{pan:panOf(x),long:.6});if(i===8){pad([67,71,77],.05,.85,{a:.8});thump(.08,.14);thump(.24,.1);thump(.48,.17)}},
+  nine(k){const up=[72,76,79,84,88,91,96].slice(0,Math.min(7,3+k));up.forEach((m,i)=>pluck(m,.21,{at:.05+i*.065,pan:(i%2?.35:-.35),long:1.5}));pad([60,64,67,72,74],.05,1.7,{a:.08});thump(0,.16);if(ac)puff(ac.currentTime+.05,.7,.035,'highpass',4000,9000,lane(0,.6,sfx))},
+  near(){[[76,0],[75,.14],[74,.28]].forEach(([m,t])=>pluck(m,.17,{at:t,long:.7}));pad([62,65,69],.035,.8,{at:.25})},
+  miss(){[[67,0],[62,.16]].forEach(([m,t])=>pluck(m,.18,{at:t}))},
+  bad(){if(!ac)return;const n=ac.currentTime;puff(n,.25,.2,'lowpass',2400,200,lane(0,.2,sfx));osc('triangle',190,n,.35,amp(n,.25,.004,.35,lane(0,.2,sfx)),0,70);pluck(51,.16,{at:.1})},
+  tick(l){pluck(l<2?84:79,.16,{long:.6})},
+  end(ok){(ok?[60,67,72,76,79,84]:[67,64,60]).forEach((m,i)=>pluck(m,.2,{at:.1+i*.11,pan:i%2?.3:-.3,long:1.6}));pad(ok?[60,64,67,71,74]:[57,60,64],.05,2.6,{at:.2})}};
+// Nhạc nền: vòng hợp âm bốn ô nhịp, giai điệu ngũ cung đổi khác mỗi vòng, xếp lịch trước 0,25 giây.
+const CHORDS=[[48,60,64,67,74],[45,60,64,67,69],[41,60,65,67,69],[43,59,62,67,74]],MEL=[72,74,76,79,81,84],TUNE=prng(9);let mel=2;
+function beat(k,at,fast){const c=CHORDS[(k>>3)%4],q=k%8,lap=(k>>5)%4,o={at,to:tune};
+  if(q===0||q===5){const n=ac.currentTime+at;osc('sine',hz(c[0]-(c[0]>46?12:0)),n,.5,amp(n,.2,.012,.45,lane(0,0,tune)))}
+  if(q===0)pad(c.slice(1,4),.022,60/BPM*4.2,{...o,a:.3});
+  pluck(c[1+[0,2,1,3,2,1,3,2][q]],q%2?.045:.06,{...o,pan:q%2?.4:-.4,long:.7});
+  if(lap&&(q%2===0||lap===3)&&TUNE()<(q%4?.45:.75)){mel=Math.max(0,Math.min(5,mel+Math.floor(TUNE()*5)-2));pluck(MEL[mel],.075,{...o,pan:.1})}
+  const n=ac.currentTime+at;if(q%2||fast)puff(n,.05,.022,'highpass',6500,7500,lane(.25,0,tune))}
+function music(){if(!ac||ac.state!=='running')return;
+  // Nhạc lùi lại và đục đi khi đang vẽ hoặc đếm, mở ra khi có kết quả.
+  const m=state==='idle'||!tuneOn?'off':state==='end'||panel?'low':reveal?(reveal.done?'on':'hush'):line?'dim':'on';if(m!==mood){mood=m;const[v,f]={off:[0,800],low:[.45,2500],hush:[.18,500],dim:[.7,1800],on:[1,9000]}[m],n=ac.currentTime;tune.gain.setTargetAtTime(v,n,m==='hush'?.05:.25);tuneLp.frequency.setTargetAtTime(f,n,.15)}
+  if(m==='off'){nextT=0;return}const now=ac.currentTime,fast=state==='play'&&!guide&&ROUND-world.t<10;if(nextT<now-.05){nextT=now+.08;if(m!=='low')step=0}
+  while(nextT<now+.25){beat(step++,Math.max(0,nextT-now),fast);nextT+=30/(BPM*(fast?1.15:1))}}
+function start(){guide=true;skipped=false;world=guideWorld();score=streak=best=exact=loops=idle=waitT=0;waits=[];line=reveal=null;state='play';play.start();$('end').classList.remove('on')}
+// Hết giờ là hết lượt: lưu điểm ngay, rồi nhường máy cho người tiếp theo.
+const END_T=30;
+function finish(){state='end';play.end(exact>0);endT=END_T;line=null;log=load();mine=Date.now();log.push({player,name:'Player '+player,exact,loops,best,score,wait:+median(waits).toFixed(1),skipped,at:mine});store();
+  $('score').textContent=score.toLocaleString('en-US');$('stats').textContent=`Exact 9s: ${exact} of ${loops} loops (${pct({exact,loops})}%) · Best streak: ${best}`;
+  const k=ranking(log,mine).findIndex(r=>r.at===mine);$('rank').textContent=k<0?'Not on the board yet':k?`#${k+1} today`:'Best score today!';
+  $('name').value='';$('name').placeholder='Player '+player;fillTop('endtop',8);$('end').classList.add('on');$('name').focus()}
+function rename(){endT=END_T;log=load();const r=log.find(r=>r.at===mine);if(r){r.name=$('name').value.trim()||'Player '+r.player;store();fillTop('endtop',8)}}
+function fillTop(id,n,mark=mine){const box=$(id),top=ranking(log,Date.now()),k=top.findIndex(r=>r.at===mark),rows=top.slice(0,n).map((r,i)=>[i,r]);box.textContent='';
+  if(k>=n)rows.splice(n-1,1,[k,top[k]]);
+  for(const[i,r]of rows){const li=document.createElement('li');li.className=i===k?'me':'';for(const v of[i+1,r.name,r.score.toLocaleString('en-US')]){const e=document.createElement('span');e.textContent=v;li.append(e)}box.append(li)}
+  if(!rows.length){const li=document.createElement('li');li.textContent='No scores yet. Be the first!';box.append(li)}}
+function close(poly){line=null;if(!poly||area(poly)<MIN_AREA)return;const old=streak,res=world.take(poly);if(!res.sum&&!res.bad)return;const j=judge(res,streak);if(guide){j.pts=j.streak=0}else{loops++;waits.push(waitT)}waitT=0;play.shut();score+=j.pts;streak=j.streak;best=Math.max(best,streak);if(j.kind==='nine'&&!guide)exact++;
+  const cx=poly.reduce((s,p)=>s+p.x,0)/poly.length;res.got.sort((a,b)=>a.g.x-b.g.x);reveal={before:[score-j.pts,old],poly,...res,...j,t:0,shown:0,plan:revealPlan(res.sum,res.bad),cx:Math.max(360,Math.min(W-360,cx))}}
+const pos=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}};
+cv.addEventListener('pointerdown',e=>{if(!ac)audio();ac.resume();idle=0;if(state==='idle')return start();if(state!=='play'||reveal)return;
+  if(line){close(line.p);return}cv.setPointerCapture(e.pointerId);line={p:[pos(e)],len:0,t:0,down:performance.now(),tap:false}});
+cv.addEventListener('pointermove',e=>{if(!line)return;for(const v of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){const q=pos(v),l=line.p.at(-1),d=Math.hypot(q.x-l.x,q.y-l.y);if(d<6)continue;
+  line.p.push(q);line.len+=d;const s=selfLoop(line.p);if(s)return close(s);if(line.len>350&&Math.hypot(q.x-line.p[0].x,q.y-line.p[0].y)<45)return close(line.p);if(line.len>INK)return close(line.p)}});
+// Bấm nhanh không kéo: chuyển sang chế độ bấm để bắt đầu, bấm để khép (cho trackpad).
+cv.addEventListener('pointerup',()=>{if(!line||line.tap)return;if(performance.now()-line.down<250&&line.len<15)line.tap=true;else close(line.p)});
+cv.addEventListener('pointercancel',()=>line=null);
+// Bỏ qua cú bấm trong giây đầu, vì người chơi có thể vẫn đang vẽ khi hết giờ.
+const next=()=>{if(state==='end'&&endT<END_T-1||$('name').value)toIdle()};$('next').onclick=next;
+$('name').oninput=rename;$('name').onkeydown=e=>{if(e.key==='Enter')next()};
+$('skip').onclick=()=>{guide=false;skipped=true;world=new World();line=null;idle=waitT=0;$('skip').blur()};
+function toIdle(){log=load();player=log.length?log.at(-1).player+1:1;mine=0;$('name').blur();state='idle';world=guideWorld();line=reveal=null;$('end').classList.remove('on')}
+const HEAD=['Player','Name','Practice','Exact 9s','Loops','Hit rate','Hesitation (s)','Best streak','Score'],cells=()=>log.map(r=>[r.player,r.name||'',r.skipped===undefined?'':r.skipped?'Skipped':'Done',r.exact,r.loops,pct(r)+'%',r.wait,r.best,r.score]),table=()=>[HEAD,...cells()].map(c=>c.join('\t')).join('\n');
+// Menu: mở lên là game dừng lại, đóng thì chạy tiếp. Để quên 45 giây thì về màn chờ.
+let panel=null,panelT=0,from=null;
+function show(p){if(p&&!panel)line=null;panel=p;panelT=0;$('menu').classList.toggle('on',p==='menu');$('log').classList.toggle('on',p==='log');$('board').classList.toggle('on',p==='board');
+  if(p==='menu'){labels();$('quit').style.display=state==='idle'?'none':'';$('resume').textContent=state==='play'?'Resume':'Close';$('resume').focus()}
+  else if(p==='log'){fillLog();$('copy').textContent='Copy';$('back').focus()}
+  else if(p==='board'){fillTop('boardtop',10);$('board-back').focus()}else $('open').blur()}
+function labels(){$('sound').lastElementChild.textContent=muted?'Off':'On';$('music').lastElementChild.textContent=tuneOn?'On':'Off'}
+function fillLog(){const box=$('rows');box.textContent='';$('copy').style.display=log.length?'':'none';if(!log.length){const p=document.createElement('p');p.textContent='No rounds yet. Finished rounds will show up here.';box.append(p);return}
+  const t=document.createElement('table');[HEAD,...cells()].forEach((c,i)=>{const tr=t.insertRow();for(const v of c){const d=document.createElement(i?'td':'th');d.textContent=v;tr.append(d)}});box.append(t)}
+function setSound(off){muted=off;localStorage.setItem('nine-muted',off?1:'');if(ac)master.gain.setTargetAtTime(muted?0:.6,ac.currentTime,.03);labels()}
+$('open').onclick=()=>show('menu');$('resume').onclick=()=>show(null);$('sound').onclick=()=>setSound(!muted);
+$('music').onclick=()=>{tuneOn=!tuneOn;localStorage.setItem('nine-music',tuneOn?'':'off');mood='';labels()};
+const sub=(p,f)=>{from=f;show(p)};$('rounds').onclick=()=>sub('log','menu');$('board-open').onclick=()=>sub('board','menu');$('back').onclick=$('board-back').onclick=()=>show(from);
+$('popout').onclick=()=>window.open(location.href.split('#')[0]+'#board','nine-board','popup,width=1280,height=720');
+$('quit').onclick=()=>{show(null);toIdle()};
+$('copy').onclick=()=>navigator.clipboard.writeText(table()).then(()=>$('copy').textContent='Copied!',()=>$('copy').textContent='Copy failed');
+for(const p of['menu','log','board'])$(p).addEventListener('pointerdown',e=>{if(e.target===$(p))show(null)});
+for(const t of['pointermove','pointerdown','keydown'])addEventListener(t,()=>panelT=0);
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||TV||e.target===$('name'))return;const k=e.key.toLowerCase();
+  if(k==='m')setSound(!muted);else if(k==='l'||k==='b'){const p=k==='l'?'log':'board';panel===p?show(from):sub(p,panel==='menu'?'menu':null)}else if(k==='escape')show(panel==='log'||panel==='board'?from:panel?null:'menu')});
+function text(s,x,y,size,color='#fff',al='center'){g.font=`800 ${size}px system-ui`;g.textAlign=al;g.lineJoin='round';g.lineWidth=size/6;g.strokeStyle='#0b1a3fcc';g.strokeText(s,x,y);g.fillStyle=color;g.fillText(s,x,y)}
+function path(p,shut){g.beginPath();p.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));if(shut)g.closePath()}
+const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#1273d4');sky.addColorStop(.55,'#3fa6ee');sky.addColorStop(1,'#a5dbf8');
+// Vẽ mây bằng đường nét nên luôn sắc và trôi mượt ở mọi độ phân giải.
+const shapes=new Map();
+function shape(n,v){const id=n+'-'+v;let p=shapes.get(id);if(!p){const b=body(n,v);p=new Path2D();core(b).forEach((q,i)=>i?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y));p.closePath();for(const[x,y,k]of b.puffs){p.moveTo(x+k,y);p.arc(x,y,k,0,7);p.closePath()}shapes.set(id,p)}return p}
+for(const n of[1,2,3,4])for(let v=0;v<LOOKS;v++){shape(n,v);spots(n,v)}
+function cloud(c,on){const p=shape(c.n,c.look),k=c.born;g.save();g.translate(c.x,c.y+3*Math.sin(c.rot));g.scale(k,k);if(on){g.strokeStyle='#ffc21a';g.lineWidth=14;g.lineJoin='round';g.stroke(p)}g.fillStyle='#fff';g.fill(p);g.restore()}
+// Dải mây xa ở chân trời, mờ để không lẫn với mây chơi được.
+const far=new Path2D(),disc=(p,x,y,k)=>{p.moveTo(x+k,y);p.arc(x,y,k,0,7)};for(let x=-20;x<W+60;x+=46)disc(far,x,H+18+14*Math.sin(x*.013),44+22*Math.abs(Math.sin(x*.021)));
+function trail(p,k){path(p.slice(0,Math.max(2,Math.ceil(p.length*k))));g.strokeStyle='#ffd34d';g.lineWidth=8;g.lineCap=g.lineJoin='round';g.stroke();const q=p[Math.min(p.length-1,Math.ceil(p.length*k)-1)]||p[0];g.beginPath();g.arc(q.x,q.y,16,0,7);g.fillStyle='#fff';g.fill()}
+function draw(){g.fillStyle=sky;g.fillRect(0,0,W,H);g.fillStyle='#ffffff66';g.fill(far);const live=line?new Set(world.take(line.p).got.map(d=>d.g)):null,held=state==='idle'?new Set(performance.now()/1000%5>2?world.groups.slice(0,3):[]):reveal?new Set(reveal.got.map(d=>d.g)):live;for(const c of world.groups)cloud(c,held?.has(c));
+  const poly=reveal?reveal.poly:line?.p;if(poly){path(poly,true);g.fillStyle='#fff3b030';g.fill();if(line){g.setLineDash([8,10]);g.strokeStyle='#ffffff55';g.lineWidth=2;g.stroke();g.setLineDash([])}
+    path(poly,!!reveal);g.lineJoin=g.lineCap='round';g.strokeStyle='#0b2a5c';g.lineWidth=13;g.stroke();g.strokeStyle=reveal?.done?({nine:'#7dffb0',near:'#ffd34d'}[reveal.kind]||'#ff6b6b'):'#ffd34d';g.lineWidth=7;g.lineJoin=g.lineCap='round';g.stroke()}
+  for(const d of world.dots){const i=reveal?reveal.got.indexOf(d):-1,on=i>=0&&i<reveal.shown,r=R*d.g.born*(on?1.35:1);g.beginPath();g.arc(d.x,d.y,r,0,7);g.fillStyle=on?'#1f9d63':'#3367c2';g.fill()}
+  for(const s of world.spikes){g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,q=i%2?14:30;g.lineTo(s.x+Math.cos(a)*q,s.y+Math.sin(a)*q)}g.closePath();g.fillStyle='#ff5a5a';g.fill()}
+  if(state==='idle'){const T=performance.now()/1000%5,n=Math.min(9,Math.floor((T-2)/.17)+1);trail(GUIDE,Math.min(1,T/2));if(T>2){text(n,1140,500,180);if(n===9)text('EXACTLY 9!',1180,580,60,'#7dffb0')}
+    text('NINE IN THE LOOP',W/2,105,84);text('Draw one loop. Catch exactly 9 dots.',W/2,168,44,'#ffe9a8');text('Click to play',W/2,870,48,'#fff');text(`Player ${player}`,W-40,870,24,'#fff','right');const top=ranking(log,Date.now())[0];if(top)text(`Best today: ${top.score.toLocaleString('en-US')} by ${top.name}`,W-40,834,24,'#ffe9a8','right');return}
+  if(guide&&!line&&!reveal){g.setLineDash([16,16]);path(GUIDE,true);g.strokeStyle='#ffd34d';g.lineWidth=6;g.stroke();g.setLineDash([]);const T=performance.now()/1000%2.4,q=GUIDE[Math.min(60,Math.floor(T/2*60))];g.beginPath();g.arc(q.x,q.y,18,0,7);g.fillStyle='#fff';g.fill()}
+  const[sc,sk]=reveal&&!reveal.done?reveal.before:[score,streak];text(sc.toLocaleString('en-US'),40,64,48,'#fff','left');const left=ROUND-world.t;text(Math.ceil(left),W-40,64,48,left<10?'#ff8c8c':'#fff','right');if(sk)text('×'+sk,40,112,36,'#7dffb0','left');
+  if(guide&&!reveal)text('Practice: hold and drag along this loop, 4 + 3 + 2 = 9',W/2,64,44,'#ffe9a8');
+  else if(!reveal&&!exact)text('Find clouds that add up to exactly 9',W/2,64,40,'#ffe9a8');
+  else if(!reveal&&world.t>40&&world.t<44)text('Avoid the red spikes!',W/2,64,40,'#ff8c8c');
+  if(line){const q=line.p.at(-1),left=Math.max(0,1-Math.max(line.len/INK,line.t/DRAW_T));g.beginPath();g.arc(q.x,q.y,26,-Math.PI/2,-Math.PI/2+left*Math.PI*2);g.strokeStyle=left<.3?'#ff8c8c':'#fff';g.lineWidth=5;g.stroke();
+    if(guide)text(world.take(line.p).sum,q.x+50,q.y-30,64,'#ffd34d');const o=line.p[0];g.beginPath();g.arc(o.x,o.y,14,0,7);g.fillStyle='#ffd34d';g.fill()}
+  if(reveal){if(!reveal.bad)text(reveal.shown,reveal.cx,H/2+60,reveal.shown===8&&!reveal.done?300:240,'#fff');if(reveal.done)text({nine:streak>1?`EXACTLY 9!  ×${streak}`:'EXACTLY 9!',near:reveal.sum<9?'1 short!':'1 too many!',bad:'Spiked!',miss:reveal.sum<9?`${9-reveal.sum} short`:`${reveal.sum-9} too many`}[reveal.kind],reveal.cx,H-60,84,{nine:'#7dffb0',near:'#ffd34d'}[reveal.kind]||'#ffb0b0')}}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(panel){if(panel!=='log'&&(panelT+=dt)>45){show(null);toIdle()}}
+  else if(state==='idle')world.bob(dt);
+  else if(state==='end'){if((endT-=dt)<0)toIdle();else $('wait').textContent=`Next player in ${Math.ceil(endT)} s`}
+  else if(reveal){const r=reveal;r.t+=dt;guide?world.bob(dt):world.step(dt,true);while(r.shown<r.plan.times.length&&r.t>=r.plan.times[r.shown]){r.shown++;play.count(r.shown,r.got[r.shown-1].g.x)}
+    if(!r.done&&r.t>=r.plan.done){r.done=r.t;r.kind==='nine'?play.nine(Math.max(1,streak)):play[r.kind]()}
+    if(r.done&&r.t>r.done+.9){world.remove(r.got);guide=false;reveal=null}}
+  else{if(guide)world.bob(dt);else{const l=Math.ceil(ROUND-world.t);world.t+=dt;if(l<=6&&l>1&&Math.ceil(ROUND-world.t)<l)play.tick(l-1);world.step(dt,!!line)}if(line){idle=0;line.t+=dt;const now=[...new Set(world.take(line.p).got.map(d=>d.g))];if(now.length>(line.max||0)){line.max=now.length;play.lit(now.length,now.at(-1).x)}if(line.t>DRAW_T)close(line.p)}else{waitT+=dt;if((idle+=dt)>15)toIdle()}
+    if(state==='play'&&!reveal&&world.t>=ROUND)finish()}
+  $('skip').classList.toggle('on',state==='play'&&guide&&!reveal&&!panel);music();draw();requestAnimationFrame(frame)}
+// Mở với #board: cửa sổ chỉ hiện bảng xếp hạng cho màn hình phụ, đọc điểm lưu trên máy nên không cần mạng.
+const TV=location.hash==='#board';
+if(TV){document.title='Leaderboard · Nine in the Loop';document.body.classList.add('tv');let seen='';
+  const tick=()=>{log=load();const n=Date.now(),fresh=log.findLast(r=>r.at&&n-r.at<END_T*1000+5000)?.at||0,key=dayOf(n)+fresh+JSON.stringify(log);if(key!==seen){seen=key;fillTop('tvtop',10,fresh)}};
+  tick();setInterval(tick,500);$('tv').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+else requestAnimationFrame(frame);
+</script></body></html>

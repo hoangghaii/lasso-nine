@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231273d4'/%3E%3Cellipse cx='16' cy='14' rx='10' ry='8' fill='none' stroke='%23ffd34d' stroke-width='4'/%3E%3Cpath d='M10 20 5 28' stroke='%23ffd34d' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>%TITLE%</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<canvas id="c" width="1600" height="900"></canvas>
+<button id="open" aria-haspopup="dialog" aria-label="Menu" title="Menu (Esc)">☰</button>
+<button id="skip">Skip practice</button>
+
+<div id="end">
+  <div class="sheet">
+    <h1 id="score"></h1>
+    <p id="rank"></p>
+    <dl>
+      <div><dt>Exact 9s</dt><dd id="exact"></dd></div>
+      <div><dt>Best streak</dt><dd id="streak"></dd></div>
+      <div><dt>Decision time</dt><dd id="decision"></dd></div>
+      <div><dt>Precision</dt><dd id="precision"></dd></div>
+    </dl>
+    <label>Your name<input id="name" maxlength="10" autocomplete="off" spellcheck="false"></label>
+    <button id="next">Next player</button>
+    <p id="wait"></p>
+  </div>
+  <div class="sheet">
+    <h2>Today's top scores</h2>
+    <ol id="endtop"></ol>
+  </div>
+</div>
+
+<div id="tv">
+  <h1>TODAY'S TOP SCORES</h1>
+  <ol id="tvtop"></ol>
+  <p>%TITLE%: draw one loop, catch exactly 9.</p>
+  <p id="hint">Click for full screen</p>
+</div>
+
+<div id="menu" class="veil" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="card">
+    <h2 id="mt">Menu</h2>
+    <button id="resume" class="main">Resume</button>
+    <button id="sound"><span>Sound <kbd>M</kbd></span><b></b></button>
+    <button id="music"><span>Music</span><b></b></button>
+    <button id="board-open"><span>Leaderboard <kbd>B</kbd></span><b>›</b></button>
+    <button id="rounds"><span>Playtest log <kbd>L</kbd></span><b>›</b></button>
+    <button id="quit"><span>Quit to title</span><b>›</b></button>
+    <p class="how"><strong>How to play:</strong> draw one loop around whole clouds so their dots add up to exactly 9. Hold and drag, or click once to start and click again to close the loop.</p>
+    <button id="staff-open"><span>Staff</span><b>›</b></button>
+  </div>
+</div>
+
+<div id="log" class="veil" role="dialog" aria-modal="true" aria-labelledby="lt">
+  <div class="card">
+    <h2 id="lt">Playtest log</h2>
+    <div class="scroll" id="rows"></div>
+    <button id="copy" class="main">Copy</button>
+    <button id="back"><span>Back</span><kbd>Esc</kbd></button>
+  </div>
+</div>
+
+<div id="board" class="veil" role="dialog" aria-modal="true" aria-labelledby="bt">
+  <div class="card">
+    <h2 id="bt">Today's top scores</h2>
+    <ol id="boardtop"></ol>
+    <button id="popout" class="main">Open on second screen</button>
+    <button id="board-back"><span>Back</span><kbd>Esc</kbd></button>
+  </div>
+</div>
+
+<div id="staff" class="veil" role="dialog" aria-modal="true" aria-labelledby="staff-title">
+  <div class="card">
+    <h2 id="staff-title">Staff: today's list</h2>
+    <p id="staff-warning" role="status"></p>
+    <div id="staff-list" class="step on">
+      <ol class="scroll" id="staff-rows"></ol>
+      <button id="staff-clear">Clear today's list</button>
+      <button id="staff-back"><span>Back</span><kbd>Esc</kbd></button>
+    </div>
+    <div id="staff-ask" class="step" role="alertdialog" aria-labelledby="staff-question">
+      <p id="staff-question"></p>
+      <button id="staff-no" class="main">No, keep it</button>
+      <button id="staff-yes"></button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

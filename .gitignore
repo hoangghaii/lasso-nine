@@ -1,0 +1,6 @@
+node_modules/
+dist/
+booth/
+.DS_Store
+*.local
+.env
