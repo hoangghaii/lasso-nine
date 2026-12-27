@@ -8,6 +8,8 @@ You draw a loop around some clouds. Their dots light up one by one, faster and f
 
 **Play it:** https://hoangghaii.github.io/lasso-nine/
 
+**Watch:** [2-minute demo video](https://youtu.be/TsNfwAvcQR0)
+
 ## Who it is for
 
 Visitors at an event booth. A new player can step up, play and leave, and the game gets itself ready for the next one. It needs a computer with a browser and a mouse or trackpad, and no network.
