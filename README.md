@@ -10,6 +10,10 @@ You draw a loop around some clouds. Their dots light up one by one, faster and f
 
 **Watch:** [2-minute demo video](https://youtu.be/TsNfwAvcQR0)
 
+**Then comes the Last Loop.** When the 60 seconds are over, the sky stands still for one final loop, and everyone watching can help find the 9.
+
+![The Last Loop: an evening sky with still clouds, nine seconds and one loop](docs/images/last-loop.png)
+
 ## Who it is for
 
 Visitors at an event booth. A new player can step up, play and leave, and the game gets itself ready for the next one. It needs a computer with a browser and a mouse or trackpad, and no network.

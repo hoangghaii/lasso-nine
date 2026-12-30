@@ -38,3 +38,9 @@ Driven by the user. Fix only what the playtest showed.
 ## Phase 5: submission
 
 README, licence, public repository, hosted build and video. Every publishing step needs the user's explicit yes.
+
+## After the first submission: the Last Loop
+
+- [x] Trial on the branch `last-loop`, played by the user and approved on 2026-12-29. Not merged.
+- [x] Planned and written again in WebStorm on `feat/last-loop`; exact behaviour in `docs/SPEC.md`.
+- [x] Tests, type check, build and the 200-round run pass.

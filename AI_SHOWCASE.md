@@ -13,7 +13,7 @@ The source for this page is the running log in [docs/ai-log.md](docs/ai-log.md).
 | Who | Where | Work |
 |---|---|---|
 | **Builder:** Claude Agent (Claude Code, Opus 5.6) | WebStorm, opened through JetBrains Air | Wrote all of `src/` and `test/`, ran the commands, and played the builds in the IDE's browser |
-| **Reviewer:** a second Claude Code session | A terminal, outside JetBrains tools | Wrote the first `AGENTS.md`, specification, phases and prompts. Drafted most of the later prompts and commented on plans. After each phase, read the code and ran the tests and build again. Wrote no code in `src/` |
+| **Reviewer:** a second Claude Code session | A terminal, outside JetBrains tools | Wrote the first `AGENTS.md`, specification, phases and prompts. Drafted most of the later prompts and commented on plans. After each phase, read the code and ran the tests and build again. Later built a trial of the Last Loop on a separate branch. Wrote no code in the published `src/` |
 | **The user** | Between the two | Passed messages both ways, played each build, decided the rules, the name and the look, and approved each phase |
 
 ## Where it started
@@ -32,7 +32,7 @@ From there the builder rewrote the game as this project in WebStorm. For the Pha
 
 ![The WebStorm terminal below the conversation: 6 test files and 73 tests passed](docs/images/webstorm-tests.png)
 
-*All 73 tests passing in WebStorm's terminal. The user name in the prompt line has been covered.*
+*All 73 tests of that time passing in WebStorm's terminal; the Last Loop brought the number to 94. The user name in the prompt line has been covered.*
 
 ## When the AI was wrong
 
@@ -59,6 +59,14 @@ The first rule for the opening board picked the board with the shortest loop to 
 Leaving boards out makes it harder to find a good one, so the search had to try more of them. The reviewer proposed 100. The target was a shortest loop at least 15% shorter than on random boards.
 
 **How it was found:** the builder measured it on 200 seeds instead of trusting the number. 100 boards reached 14.9% and just missed. 200 boards reached 15.6%, so 200 was chosen.
+
+### Double points were the wrong prize
+
+After the first submission the second session proposed the Last Loop: when the clock runs out, the sky stands still for one more loop. It built a quick trial on a separate branch. The first version doubled the points of that loop, streak included.
+
+**How it was found:** the user questioned it. With a streak of 5 a single loop was worth 9,000 points, and without one only 1,800, so the finish helped those who were already ahead. The prize is now 3,000 points for everyone. The user also asked for proof that a loop for 9 always exists, and a test now checks that.
+
+The builder then planned and wrote the Last Loop again in WebStorm from a written description, without opening the trial. It tried eight deliberate mistakes on its own tests; two were not caught at first. One of them showed that a check in the new code was not needed, and it was removed.
 
 ## What the AI could not do
 
