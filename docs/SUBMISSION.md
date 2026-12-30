@@ -59,4 +59,4 @@ After the 200-round run, one round at normal speed averaged 59.9 frames per seco
 
 - Play: https://hoangghaii.github.io/lasso-nine/
 - Code: https://github.com/hoangghaii/lasso-nine
-- Video: https://youtu.be/TsNfwAvcQR0
+- Video: https://youtu.be/rRgEvixOywE

@@ -1,6 +1,6 @@
 # Demo video
 
-Watch: the link is added here after the upload.
+Watch: https://youtu.be/rRgEvixOywE
 
 Length: **2:11**. English on-screen text, no voice-over, game sound on.
 

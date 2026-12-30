@@ -8,7 +8,7 @@ You draw a loop around some clouds. Their dots light up one by one, faster and f
 
 **Play it:** https://hoangghaii.github.io/lasso-nine/
 
-**Watch:** [2-minute demo video](https://youtu.be/TsNfwAvcQR0)
+**Watch:** [2-minute demo video](https://youtu.be/rRgEvixOywE)
 
 **Then comes the Last Loop.** When the 60 seconds are over, the sky stands still for one final loop, and everyone watching can help find the 9.
 
