@@ -1,4 +1,4 @@
-/** The first board of a real round: the easiest of up to 200 random boards without crowded clouds. */
+/** The first board of a real round: the easiest of up to 200 random boards without crowded clouds. The Last Loop uses 10. */
 import { inPoly, type Point } from './geometry';
 import type { Random } from './random';
 import { INK, World, type Cloud } from './world';
@@ -70,17 +70,17 @@ export function shortestNine(world: World): number {
 const crowded = ({ groups }: World): boolean =>
   groups.some((a, i) => groups.slice(0, i).some((b) => Math.hypot(a.x - b.x, a.y - b.y) < MIN_GAP));
 
-/** Looks for one player's opening board, one candidate per call, so no frame has to wait for it. */
+/** Looks for one player's board, one candidate per call, so no frame has to wait for it. */
 export class OpeningSearch {
   tried = 0;
   private best: World | null = null;
   private length = Infinity;
 
-  constructor(private readonly rnd: Random = Math.random) {}
+  constructor(private readonly rnd: Random = Math.random, private readonly candidates = CANDIDATES) {}
 
-  /** Try one more board, unless there were enough. */
+  /** Try one more board, unless there were enough and one of them qualified. */
   search(): void {
-    if (this.tried < CANDIDATES) this.tryOne();
+    if (this.tried < this.candidates || !this.best) this.tryOne();
   }
 
   /** The best board so far. It always has a loop for 9 and is never crowded, even when nothing was searched yet. */

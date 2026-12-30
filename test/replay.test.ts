@@ -14,6 +14,8 @@
  * - behind the end screen: only the sky is painted now;
  * - markup and style of the end screen, the leaderboards and the staff tools. What they say is still compared;
  * - the playtest log needs ?playtest, so the new build is opened with it.
+ *
+ * The Last Loop is turned off here, with the search for its board: the prototype ends at 60 s.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import newHtml from '../index.html?raw';
@@ -48,6 +50,9 @@ const builds = {
         const { World } = await import('../src/core/world');
         return { ENTER_T: 0, OpeningSearch: class { search() {} take = () => new World(); } };
       });
+      vi.doMock('../src/core/last-loop', async (original) => ({
+        ...(await original<typeof import('../src/core/last-loop')>()), LAST_LOOP: false,
+      }));
       await import('../src/main');
     },
   },
@@ -65,6 +70,7 @@ afterEach(() => {
   open?.close();
   open = null;
   vi.doUnmock('../src/core/opening');
+  vi.doUnmock('../src/core/last-loop');
 });
 
 // ----- A player who looks at the screen -----

@@ -241,7 +241,8 @@ describe('storm clouds', () => {
 describe('end screen', () => {
   const end = () => {
     game.world.t = 59.99;
-    b.wait(0.1);
+    // The Last Loop passes without a loop: 0.5 s for the boards, then 9 s.
+    b.wait(9.7);
     expect(game.state).toBe('end');
     return ['exact', 'streak', 'decision', 'precision'].map((id) => b.el(id).toString().replace(/<.*?>/g, ''));
   };

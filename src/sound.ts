@@ -1,6 +1,6 @@
 /** All sound is synthesised here; there are no audio files. */
 import { prng } from './core/random';
-import type { Kind } from './core/scoring';
+import { HOLD, type Kind } from './core/scoring';
 import { W } from './core/world';
 import { loadMusicOn, loadMuted, saveMusicOn, saveMuted } from './storage';
 
@@ -145,16 +145,18 @@ export class Sound {
     this.effect((_, now) => this.puff(now, 0.22, 0.16, 'bandpass', 500, 2600, this.lane(0, 0.2), 0.8));
   }
 
-  /** Dot number `i` lights up at `x`. */
-  count(i: number, x: number): void {
+  /** Dot number `i` lights up at `x`. The suspense after dot 8 fills the freeze of `hold` seconds. */
+  count(i: number, x: number, hold = HOLD): void {
     const pan = panOf(x);
     if (i < 10) this.pluck(STEPS[i - 1]!, 0.2 + 0.012 * i, { pan, long: i > 7 ? 1.3 : 0.8 });
     else this.pluck(Math.max(58, 82 - 3 * (i - 10)), 0.18, { pan, long: 0.6 });
     if (i === 8) {
-      this.pad([67, 71, 77], 0.05, 0.85, { attack: 0.8 });
-      this.thump(0.08, 0.14);
-      this.thump(0.24, 0.1);
-      this.thump(0.48, 0.17);
+      this.pad([67, 71, 77], 0.05, hold + 0.15, { attack: 0.8 });
+      for (let at = 0; at < hold; at += HOLD) {
+        this.thump(at + 0.08, 0.14);
+        this.thump(at + 0.24, 0.1);
+        this.thump(at + 0.48, 0.17);
+      }
     }
   }
 

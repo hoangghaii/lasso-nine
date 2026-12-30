@@ -27,7 +27,7 @@ Visitors at an event booth. A new player can step up, play and leave, and the ga
 | Anything else | 0 | back to 0 |
 | Any storm cloud inside | 0 | back to 0 |
 
-A cloud counts when its centre is inside the loop. The clock runs for 60 seconds and stops while the dots are counted. Storm clouds arrive in the last 20 seconds.
+A cloud counts when its centre is inside the loop. The clock runs for 60 seconds and stops while the dots are counted. Storm clouds arrive in the last 20 seconds. Then comes the Last Loop: one loop on a fresh board of still clouds, with 9 seconds to start it. Exactly 9 scores 3,000, anything else scores 0.
 
 ![The end screen with score, rank, decision time and precision](docs/images/end-screen.png)
 

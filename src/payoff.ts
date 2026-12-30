@@ -1,4 +1,4 @@
-/** The moment after an exact 9: rings leave the loop, sparks fly, the 9 jumps. It grows with the streak. */
+/** The moment after an exact 9: rings leave the loop, sparks fly, the 9 jumps. It grows with the streak; the Last Loop always gets the largest. */
 import type { Point } from './core/geometry';
 import { W } from './core/world';
 import { RESULT_T, type Reveal } from './game';
@@ -11,7 +11,6 @@ const LIFE = RESULT_T - 0.05;
 /** Corners with the score, the streak and the clock: no sparks there. */
 const inCorner = ({ x, y }: Point) => (x < 330 && y < 150) || (x > W - 190 && y < 100);
 
-const level = (r: Reveal) => Math.max(1, r.streak);
 const age = (r: Reveal) => r.t - r.done;
 const out = (x: number) => 1 - (1 - x) ** 3;
 const alpha = (a: number) => Math.round(255 * Math.max(0, Math.min(1, a))).toString(16).padStart(2, '0');
@@ -20,16 +19,16 @@ const scatter = (i: number) => (i * 0.618034) % 1;
 
 /** Height of the 9: from the frozen 8 up to a peak, then settled. */
 export function nineSize(r: Reveal): number {
-  const rest = 290 + 24 * level(r);
+  const rest = 290 + 24 * r.level;
   const t = age(r);
   const bounce = Math.exp(-7 * t) * Math.sin(Math.min(Math.PI, t * 14));
-  return 300 + (rest - 300) * out(Math.min(1, t / 0.15)) + (90 + 34 * level(r)) * bounce;
+  return 300 + (rest - 300) * out(Math.min(1, t / 0.15)) + (90 + 34 * r.level) * bounce;
 }
 
-export const wordSize = (r: Reveal): number => 84 + 7 * level(r);
+export const wordSize = (r: Reveal): number => 84 + 7 * r.level;
 
 export function drawPayoff(g: CanvasRenderingContext2D, r: Reveal): void {
-  const n = level(r);
+  const n = r.level;
   const t = age(r);
   const c = {
     x: r.poly.reduce((s, p) => s + p.x, 0) / r.poly.length,

@@ -2,6 +2,7 @@
 import { TITLE } from './config';
 import { body, core, DOT_RADIUS, LOOKS, spots, type Body } from './core/clouds';
 import type { Point } from './core/geometry';
+import { LAST_POINTS } from './core/last-loop';
 import { ENTER_T } from './core/opening';
 import { ranking } from './core/ranking';
 import { viewOf } from './core/view';
@@ -33,6 +34,7 @@ export const ROPE = { edge: 15, width: 9 };
 /** Seconds a storm takes to puff up, and to be announced. */
 const STORM_IN = 0.3;
 const STORM_HINT = 4;
+const BONUS = `+${LAST_POINTS.toLocaleString('en-US')}`;
 
 export interface Painter {
   draw(game: Game): void;
@@ -41,9 +43,11 @@ export interface Painter {
 /**
  * Makes the canvas fill the window and returns a function that paints the sky over all of it.
  * The playfield keeps its shape in the middle; its units are the canvas units.
+ * `evening` is how far the evening sky has come in, 0 to 1.
  */
-function createSky(canvas: HTMLCanvasElement, g: Ctx, fitted?: () => void): () => void {
+function createSky(canvas: HTMLCanvasElement, g: Ctx, fitted?: () => void): (evening?: number) => void {
   let sky: CanvasGradient;
+  let dusk: CanvasGradient;
   let horizon: Path2D;
   let area: [x: number, y: number, width: number, height: number];
   function fit(): void {
@@ -60,15 +64,26 @@ function createSky(canvas: HTMLCanvasElement, g: Ctx, fitted?: () => void): () =
     sky.addColorStop(0, '#1273d4');
     sky.addColorStop(0.55, '#3fa6ee');
     sky.addColorStop(1, '#a5dbf8');
+    dusk = g.createLinearGradient(0, -above, 0, H + above);
+    dusk.addColorStop(0, '#1c2163');
+    dusk.addColorStop(0.5, '#6b4ba0');
+    dusk.addColorStop(0.8, '#d9708f');
+    dusk.addColorStop(1, '#ffb380');
     horizon = horizonClouds(side, H + above);
     area = [-side, -above, width, height];
     fitted?.();
   }
   addEventListener('resize', fit);
   fit();
-  return () => {
+  return (evening = 0) => {
     g.fillStyle = sky;
     g.fillRect(...area);
+    if (evening) {
+      g.globalAlpha = evening;
+      g.fillStyle = dusk;
+      g.fillRect(...area);
+      g.globalAlpha = 1;
+    }
     g.fillStyle = '#ffffff66';
     g.fill(horizon);
   };
@@ -102,7 +117,7 @@ export function createPainter(canvas: HTMLCanvasElement): Painter {
   return {
     draw(game) {
       const now = performance.now() / 1000;
-      drawSky();
+      drawSky(game.last && game.state === 'play' ? clamp01(game.enterT / ENTER_T) : 0);
       // The cards stand alone in the sky: no white cloud behind a white card.
       if (game.state === 'end') return;
       const caught = outlined(game, now);
@@ -112,10 +127,13 @@ export function createPainter(canvas: HTMLCanvasElement): Painter {
         drawDots(g, world, game.reveal, size);
       };
       if (game.entering) {
-        if (game.leaving) board(game.leaving, (c) => leavingSize(game.enterT, c.x));
+        if (game.leaving) {
+          board(game.leaving, (c) => leavingSize(game.enterT, c.x));
+          drawStorms(g, storm, game.leaving, (x) => stormSize(game) * leavingSize(game.enterT, x));
+        }
         board(game.world, (c) => enteringSize(game.enterT, c.x));
       } else board(game.world, () => 1);
-      drawStorms(g, storm, game);
+      drawStorms(g, storm, game.world, () => stormSize(game));
       if (game.state === 'idle') return drawTitle(g, sign, game, now);
       if (game.guide && !game.line && !game.reveal) drawGuide(g, now);
       // Under the score and the clock, so it never covers them.
@@ -241,10 +259,12 @@ function drawDots(g: Ctx, world: World, reveal: Reveal | null, size: (c: Cloud) 
   }
 }
 
-function drawStorms(g: Ctx, shape: Path2D, { world, stormT }: Game): void {
-  const size = puff(clamp01(stormT / STORM_IN));
+const stormSize = ({ stormT }: Game) => puff(clamp01(stormT / STORM_IN));
+
+function drawStorms(g: Ctx, shape: Path2D, world: World, sizeAt: (x: number) => number): void {
   for (const s of world.spikes) {
     g.save();
+    const size = sizeAt(s.x);
     g.translate(s.x, s.y);
     g.scale(size, size);
     g.fillStyle = STORM;
@@ -335,16 +355,21 @@ function drawGuide(g: Ctx, now: number): void {
 }
 
 /** Score, streak, clock and the hint at the top. */
-function drawStatus(g: Ctx, { world, reveal, guide, exact, score, streak, stormT }: Game): void {
+function drawStatus(g: Ctx, { world, reveal, guide, last, lastT, exact, score, streak, stormT }: Game): void {
   // The result stays secret until the count is over.
   const shown = reveal && !reveal.done ? reveal.before : { score, streak };
   const left = ROUND - world.t;
   text(g, shown.score.toLocaleString('en-US'), 40, 64, 48, WHITE, 'left');
-  text(g, Math.ceil(left), W - 40, 64, 48, left < 10 ? CORAL : WHITE, 'right');
+  if (last) text(g, Math.max(0, Math.ceil(lastT)), W - 40, 76, 84, lastT <= 5 ? CORAL : WHITE, 'right');
+  else text(g, Math.ceil(left), W - 40, 64, 48, left < 10 ? CORAL : WHITE, 'right');
   if (shown.streak) text(g, `×${shown.streak}`, 40, 112, 36, GREEN, 'left');
   if (reveal) return;
   if (guide) text(g, 'Practice: hold and drag along this loop, 4 + 3 + 2 = 9', W / 2, 64, 44, CREAM);
-  else if (!exact) text(g, 'Find clouds that add up to exactly 9', W / 2, 64, 40, CREAM);
+  else if (last) {
+    // Both lines end above the highest cloud of a fresh board.
+    text(g, 'LAST LOOP! Everybody help!', W / 2, 42, 42, CREAM);
+    text(g, `One loop. Exactly 9 wins ${BONUS}`, W / 2, 77, 28);
+  } else if (!exact) text(g, 'Find clouds that add up to exactly 9', W / 2, 64, 40, CREAM);
   else if (stormT > 0 && stormT < STORM_HINT) text(g, 'Avoid the storm clouds!', W / 2, 64, 40, CORAL);
 }
 
@@ -371,7 +396,7 @@ function drawCount(g: Ctx, r: Reveal, streak: number): void {
   if (!r.done) return;
   const short = 9 - r.sum;
   const words = {
-    nine: streak > 1 ? `EXACTLY 9!  ×${streak}` : 'EXACTLY 9!',
+    nine: r.last ? `EXACTLY 9!  ${BONUS}` : streak > 1 ? `EXACTLY 9!  ×${streak}` : 'EXACTLY 9!',
     near: short > 0 ? '1 short!' : '1 too many!',
     miss: short > 0 ? `${short} short` : `${-short} too many`,
     bad: 'Zapped!',
@@ -379,6 +404,6 @@ function drawCount(g: Ctx, r: Reveal, streak: number): void {
   const colors = { nine: GREEN, near: YELLOW, miss: '#ffb0b0', bad: '#ffb0b0' };
   const size = nine ? wordSize(r) : 84;
   // Big words stay on the screen when the loop was near an edge.
-  const half = nine ? size * (streak > 1 ? 4.5 : 3.3) : 0;
+  const half = nine ? size * (r.last ? 5.8 : streak > 1 ? 4.5 : 3.3) : 0;
   text(g, words[r.kind], Math.max(half, Math.min(W - half, r.cx)), H - 60, size, colors[r.kind]);
 }
